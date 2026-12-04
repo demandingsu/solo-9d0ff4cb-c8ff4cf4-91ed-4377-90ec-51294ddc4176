@@ -60,3 +60,50 @@ button.ghost { background: #e7e0d4; color: #4a4034; }
 .hint { font-size: 12px; color: #6b6257; }
 .empty { font-size: 13px; color: #8a8175; background: #faf7f1; padding: 10px; border-radius: 6px; }
 footer { text-align: center; color: #8a8175; font-size: 12px; padding: 20px; }
+
+/* ---- 字母图加长 ---- */
+.table-scroll { overflow-x: auto; }
+.chart th, .chart td { min-width: 34px; }
+.mark-cell { font-size: 11px; padding: 3px 4px; white-space: nowrap; color: #6b6257; }
+.legend { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mark-tag {
+  display: inline-block; border-radius: 10px; padding: 0 8px; font-size: 11px;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.ext-seg1-origin { background: #f7e8c8; border-color: #ddbd7e !important; color: #7a5a1e; }
+.ext-seg1-repeat { background: #f0c987; border-color: #c99a44 !important; color: #5f4310; font-weight: 700; }
+.ext-seg2-origin { background: #dde9f7; border-color: #9db8dd !important; color: #2c4f7c; }
+.ext-seg2-repeat { background: #b9d2f0; border-color: #6f97cf !important; color: #1d3f6b; font-weight: 700; }
+.chart th.ext-seg1-origin, .chart td.ext-seg1-origin { background: #f7e8c8; }
+.chart th.ext-seg1-repeat, .chart td.ext-seg1-repeat { background: #f0c987; }
+.chart th.ext-seg2-origin, .chart td.ext-seg2-origin { background: #dde9f7; }
+.chart th.ext-seg2-repeat, .chart td.ext-seg2-repeat { background: #b9d2f0; }
+
+.extension-grid {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .extension-grid { grid-template-columns: 1fr; }
+}
+.progress-line { background: #faf7f1; border: 1px dashed #d8cdb8; border-radius: 8px; padding: 8px 10px; }
+.extend-form { margin-top: 6px; }
+.ext-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin: 8px 0; }
+.ext-row label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #5c5346; font-weight: 600; }
+.ext-row input, .ext-row select {
+  padding: 6px 8px; border: 1px solid #cbbfa9; border-radius: 6px; font-size: 13px;
+  background: #fff; color: #2b2620; min-width: 120px;
+}
+.target-row input[type=number] { width: 150px; }
+.band-box {
+  border: 1px solid #e0d8cc; border-radius: 8px; padding: 10px 12px 6px;
+  margin: 10px 0; background: #fdfbf7;
+}
+.band-box legend { font-size: 13px; font-weight: 700; color: #8a6d3b; padding: 0 6px; }
+.band-row .band-start, .band-row .band-end { min-width: 150px; }
+.band-row .band-max { width: 100px; min-width: 100px; }
+.band-info { align-self: center; padding-bottom: 2px; }
+.letters-cell { text-align: left !important; letter-spacing: 1px; }
+.ext-summary td:nth-child(2), .ext-summary td:nth-child(3) { text-align: left; }
+button.button-disabled, button:disabled { opacity: .55; cursor: not-allowed; }
+.register-form { margin-bottom: 2px; }

@@ -25,10 +25,19 @@
 <section class="grid">
   <div class="card">
     <h2>字母图（两片共用）</h2>
-    <table class="chart">
-      <tr><th>行号</th>{% for no, letter in chart %}<th>{{ no }}</th>{% endfor %}</tr>
-      <tr><td>字母</td>{% for no, letter in chart %}<td>{{ letter }}</td>{% endfor %}</tr>
-    </table>
+    <div class="table-scroll">
+      <table class="chart">
+        <tr><th>行号</th>{% for no, letter in chart %}<th class="{{ chart_cell_cls[loop.index0] }}">{{ no }}</th>{% endfor %}</tr>
+        <tr><td>字母</td>{% for no, letter in chart %}<td class="{{ chart_cell_cls[loop.index0] }}">{{ letter }}</td>{% endfor %}</tr>
+        <tr><td>加长标注</td>{% for no, letter in chart %}<td class="mark-cell {{ chart_cell_cls[loop.index0] }}">{{ chart_annotations[loop.index0] }}</td>{% endfor %}</tr>
+      </table>
+    </div>
+    <p class="hint legend">
+      标注含义：<span class="mark-tag ext-seg1-origin">带①原</span> 花带①原段；
+      <span class="mark-tag ext-seg1-repeat">带①+n</span> 花带①第 n 遍整段加织；
+      <span class="mark-tag ext-seg2-origin">带②原</span> /
+      <span class="mark-tag ext-seg2-repeat">带②+n</span> 同理。无标注的行不属于所选花带。
+    </p>
 
     <h2>可用线色（最多 {{ max_colors }} 种）</h2>
     <form method="post" action="{{ url_for('main.update_palette') }}" class="inline-form">
@@ -80,6 +89,118 @@
   </div>
 </section>
 
+<section class="grid extension-grid">
+  <div class="card extension-form-card">
+    <h2>字母图加长入口 · 花带整段重复</h2>
+    <p class="hint">
+      袖片开织后接到加长要求：填<b>目标总行数</b>，从当前字母图选<b>最多两段互不重叠</b>的连续花带，
+      分别填<b>最多能多织几遍</b>。系统按原顺序把整段复制、紧接在该段后面插入，
+      凑足目标行数即更新共用字母图，并标出各段实际加了几遍；凑不齐会说明原因并保留原图。
+    </p>
+    <p class="hint progress-line">
+      当前字母图共 <b>{{ chart|length }}</b> 行；改图生效时实织进度基准（两片最大已织行号）：
+      <b>第 {{ progress_max }} 行</b>（{{ progress_text }}）。
+      插入点须在两片已织的行之后：所选花带的结束行不早于第 {{ progress_max }} 行。
+    </p>
+
+    <form method="post" action="{{ url_for('main.extend_chart') }}" class="extend-form" id="extend-form">
+      <div class="ext-row target-row">
+        <label for="target_total">目标总行数
+          <input type="number" id="target_total" name="target_total"
+                 min="{{ chart|length + 1 }}" max="10000" step="1" required
+                 placeholder="例如 {{ chart|length + 3 }}">
+        </label>
+        <span class="hint">原图 {{ chart|length }} 行，即需净增 <b id="need-rows">—</b> 行</span>
+      </div>
+
+      {% for slot in (1, 2) %}
+      <fieldset class="band-box" data-slot="{{ slot }}">
+        <legend>花带{{ '①②'[slot - 1] }}<span class="hint">（{{ '必选' if slot == 1 else '最多两段之一，可留空不用' }}）</span></legend>
+        <div class="ext-row band-row">
+          <label>起始行
+            <select name="band{{ slot }}_start" class="band-start">
+              <option value="">{{ '请选择起始行' if slot == 1 else '不使用花带②' }}</option>
+              {% for no, letter in chart %}
+              <option value="{{ no }}">第 {{ no }} 行 · 字母 {{ letter }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>结束行
+            <select name="band{{ slot }}_end" class="band-end">
+              <option value="">请选择结束行</option>
+              {% for no, letter in chart %}
+              <option value="{{ no }}">第 {{ no }} 行 · 字母 {{ letter }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>最多多织几遍
+            <input type="number" name="band{{ slot }}_max" class="band-max"
+                   min="0" max="200" step="1" value="2">
+          </label>
+          <span class="band-info hint" id="band{{ slot }}-info"></span>
+        </div>
+      </fieldset>
+      {% endfor %}
+
+      <div class="actions">
+        <button type="submit" class="primary">凑足行数 · 更新共用字母图</button>
+        <button type="reset" class="ghost">清空重填</button>
+      </div>
+      <p class="hint">
+        确定性凑法：按花带在图中的先后，遍数从 0 起升序寻找第一组恰好凑成目标行数的方案；
+        实际加织遍数可能小于填写的上限。加长与登记交错时，以提交生效瞬间的实织进度校验插入点。
+      </p>
+    </form>
+  </div>
+
+  <div class="card extension-result-card">
+    <h2>最近一次加长结果与标注</h2>
+    {% if latest_extension %}
+      {% set ext = latest_extension.detail %}
+      <p class="hint">
+        时间 {{ latest_extension.created_at }} ｜ 目标 <b>{{ latest_extension.target_total }}</b> 行，
+        原图 <b>{{ latest_extension.base_length }}</b> 行 → 新图 <b>{{ latest_extension.new_length }}</b> 行
+        （生效时进度基准第 {{ latest_extension.progress_max }} 行）。
+      </p>
+      <table class="rows ext-summary">
+        <tr><th>花带</th><th>原行范围</th><th>原花纹</th><th>段长</th><th>上限</th><th>实际加织</th><th>新增行</th></tr>
+        {% for b in ext.bands %}
+        <tr>
+          <td><span class="mark-tag ext-seg{{ b.slot }}-origin">{{ b.mark }}</span></td>
+          <td>第 {{ b.start }}–{{ b.end }} 行</td>
+          <td class="letters-cell">{{ b.letters | join(' ') }}</td>
+          <td>{{ b.length }}</td>
+          <td>{{ b.cap }} 遍</td>
+          <td><b class="good">{{ b.repeats }} 遍</b></td>
+          <td>+{{ b.added }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      <p class="hint">新字母图中各重复块已用“加长标注”行标出；此后登记实织行请以刷新后的下一行号/字母为准。</p>
+    {% else %}
+      <p class="empty">尚未执行加长。成功凑足行数后，这里会列出每段实际加了几遍，字母图表格同步出现标注。</p>
+    {% endif %}
+
+    <h2>加长记录</h2>
+    {% if extension_history %}
+    <table class="rows">
+      <tr><th>时间</th><th>行数变化</th><th>各段加织</th></tr>
+      {% for h in extension_history %}
+      <tr>
+        <td>{{ h.created_at }}</td>
+        <td>{{ h.base_length }} → {{ h.new_length }}（目标 {{ h.target_total }}）</td>
+        <td class="letters-cell">
+          {% for b in h.detail.bands %}{{ b.mark }}第{{ b.start }}–{{ b.end }}行 ×{{ b.repeats }} 遍{% if not loop.last %}；{% endif %}{% endfor %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty">暂无加长记录。</p>
+    {% endif %}
+  </div>
+</section>
+
 <section class="grid">
   {% for piece in pieces %}
   <div class="card">
@@ -101,12 +222,15 @@
       {% endfor %}
     </table>
 
-    <form method="post" action="{{ url_for('main.add_row') }}" class="inline-form">
+    <form method="post" action="{{ url_for('main.add_row') }}" class="inline-form register-form">
       <input type="hidden" name="piece_id" value="{{ piece.id }}">
+      <input type="hidden" name="snapshot_next_no" value="{{ piece.next_no }}">
+      <input type="hidden" name="snapshot_next_letter" value="{{ piece.next_letter or '' }}">
       <span>第 {{ piece.next_no }} 行{% if piece.next_letter %}（字母 {{ piece.next_letter }}）{% endif %}：</span>
       <input type="text" name="color" placeholder="本行用色" required>
       <button type="submit">登记实织行</button>
     </form>
+    <p class="hint">若字母图刚加长或另一页已登记新行，而本页下一行号/字母与当前不一致，提交时会提示刷新后再登记，实织进度不会被改动。</p>
 
     <form method="post" action="{{ url_for('main.confirm_rip') }}" class="inline-form">
       <input type="hidden" name="piece_id" value="{{ piece.id }}">
@@ -150,6 +274,84 @@
   </div>
 </section>
 
-<footer>SQLite 持久化 · Docker Compose 部署 · 拆线为软删除，全部实织记录可追溯</footer>
+<footer>SQLite 持久化 · Docker Compose 部署 · 拆线为软删除，全部实织记录可追溯 · 字母图支持花带整段重复加长</footer>
+<script>
+(function () {
+  var form = document.getElementById('extend-form');
+  if (!form) return;
+  var baseLength = {{ chart | length }};
+  var targetInput = document.getElementById('target_total');
+  var needHint = document.getElementById('need-rows');
+
+  function bandLength(slot) {
+    var s = form.querySelector('select[name="band' + slot + '_start"]');
+    var e = form.querySelector('select[name="band' + slot + '_end"]');
+    if (!s || !e || !s.value || !e.value) return null;
+    var a = parseInt(s.value, 10), b = parseInt(e.value, 10);
+    if (b < a) return {error: '结束行早于起始行'};
+    return {len: b - a + 1, a: a, b: b};
+  }
+
+  function refresh() {
+    var t = parseInt(targetInput.value, 10);
+    if (!isNaN(t) && t > baseLength) {
+      needHint.textContent = t - baseLength;
+    } else {
+      needHint.textContent = '—';
+    }
+    var ranges = [];
+    [1, 2].forEach(function (slot) {
+      var info = document.getElementById('band' + slot + '-info');
+      var bl = bandLength(slot);
+      if (!bl) { info.textContent = ''; return; }
+      if (bl.error) { info.textContent = '⚠ ' + bl.error; info.className = 'band-info hint bad'; return; }
+      var cap = form.querySelector('input[name="band' + slot + '_max"]');
+      var k = cap && cap.value ? parseInt(cap.value, 10) : 0;
+      info.textContent = '每遍 ' + bl.len + ' 行，上限最多新增 ' + (bl.len * (isNaN(k) ? 0 : k)) + ' 行';
+      info.className = 'band-info hint';
+      ranges.push({slot: slot, a: bl.a, b: bl.b});
+    });
+    if (ranges.length === 2 && ranges[0].b >= ranges[1].a && ranges[1].b >= ranges[0].a) {
+      // 相交判定（含互相包含/交叉）
+      if (!(ranges[0].b < ranges[1].a || ranges[1].b < ranges[0].a)) {
+        var btn = form.querySelector('button[type=submit]');
+        btn.textContent = '两段花带重叠，请先调整';
+        btn.classList.add('button-disabled');
+      } else {
+        var b2 = form.querySelector('button[type=submit]');
+        b2.textContent = '凑足行数 · 更新共用字母图';
+        b2.classList.remove('button-disabled');
+      }
+    }
+  }
+
+  form.addEventListener('input', refresh);
+  form.addEventListener('change', refresh);
+  refresh();
+
+  // 提交前做一次轻量客户端拦截；服务端仍是权威校验。
+  form.addEventListener('submit', function (ev) {
+    var t = parseInt(targetInput.value, 10);
+    if (isNaN(t) || t <= baseLength) {
+      ev.preventDefault();
+      alert('目标总行数必须大于原图 ' + baseLength + ' 行。');
+      return;
+    }
+    var b1 = bandLength(1);
+    if (!b1 || b1.error) {
+      ev.preventDefault();
+      alert('请正确选择花带①的起始行和结束行。');
+      return;
+    }
+    var b2 = bandLength(2);
+    if (b2 && !b2.error) {
+      if (!(b1.b < b2.a || b2.b < b1.a)) {
+        ev.preventDefault();
+        alert('两段花带必须互不重叠。');
+      }
+    }
+  });
+})();
+</script>
 </body>
 </html>

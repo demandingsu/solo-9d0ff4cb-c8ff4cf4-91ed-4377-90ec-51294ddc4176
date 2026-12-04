@@ -67,6 +67,19 @@ CREATE TABLE IF NOT EXISTS rip_logs (
     color       TEXT NOT NULL,
     created_at  TEXT NOT NULL DEFAULT (datetime('now','localtime'))
 );
+
+-- 字母图加长记录：每次成功凑足目标行数、重建共用字母图时留一条。
+-- detail 为 JSON，保存各花带原范围/上限/实际加织遍数以及新图逐行标注，
+-- 首页据此在字母图上标出“各段加了几遍”。
+CREATE TABLE IF NOT EXISTS chart_extensions (
+    id            INTEGER PRIMARY KEY,
+    target_total  INTEGER NOT NULL,
+    base_length   INTEGER NOT NULL,
+    new_length    INTEGER NOT NULL,
+    progress_max  INTEGER NOT NULL DEFAULT 0,
+    detail        TEXT NOT NULL,          -- JSON: 方案与逐行标注
+    created_at    TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+);
 """
 
 

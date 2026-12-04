@@ -78,3 +78,41 @@ def insert_scheme(db, kind, result):
          result["total_cost"]),
     )
     return cur.lastrowid
+
+
+def insert_extension(db, plan):
+    """写入一条加长记录，返回新记录 id。plan 为 extension.plan_extension 成功结果。"""
+    cur = db.execute(
+        """INSERT INTO chart_extensions
+               (target_total, base_length, new_length, progress_max, detail)
+           VALUES (?, ?, ?, ?, ?)""",
+        (plan["target"], plan["base_length"], plan["new_length"],
+         plan.get("progress_max", 0),
+         json.dumps({
+             "target": plan["target"],
+             "base_length": plan["base_length"],
+             "new_length": plan["new_length"],
+             "progress_max": plan.get("progress_max", 0),
+             "bands": plan["bands"],
+             "rows": plan["rows"],
+         }, ensure_ascii=False)),
+    )
+    return cur.lastrowid
+
+
+def _parse_extension_row(row):
+    if row is None:
+        return None
+    data = dict(row)
+    data["detail"] = json.loads(row["detail"])
+    return data
+
+
+def latest_extension(db):
+    return _parse_extension_row(db.execute(
+        "SELECT * FROM chart_extensions ORDER BY id DESC LIMIT 1").fetchone())
+
+
+def list_extensions(db, limit=8):
+    return [_parse_extension_row(r) for r in db.execute(
+        "SELECT * FROM chart_extensions ORDER BY id DESC LIMIT ?", (limit,))]
