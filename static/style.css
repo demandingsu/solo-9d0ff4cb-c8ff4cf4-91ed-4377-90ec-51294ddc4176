@@ -1,0 +1,62 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  background: #f4f1ec;
+  color: #2b2620;
+  line-height: 1.5;
+}
+header { padding: 20px 28px 8px; }
+h1 { margin: 0 0 4px; font-size: 22px; }
+h2 { font-size: 16px; margin: 18px 0 8px; border-left: 4px solid #8a6d3b; padding-left: 8px; }
+.sub { color: #6b6257; margin: 0; font-size: 13px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 16px;
+  padding: 12px 28px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #e0d8cc;
+  border-radius: 10px;
+  padding: 14px 18px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { border: 1px solid #e6dfd3; padding: 5px 8px; text-align: center; }
+th { background: #f7f2e9; }
+.rows td:nth-child(3), .rows td:nth-child(4) { text-align: left; }
+.inline-form { display: flex; gap: 8px; align-items: center; margin: 8px 0; flex-wrap: wrap; }
+.inline-form input[type=text] { flex: 1; min-width: 140px; padding: 6px 8px; border: 1px solid #cbbfa9; border-radius: 6px; }
+button {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+button.primary { background: #8a6d3b; color: #fff; }
+button.adopt { background: #3d6b4f; color: #fff; }
+button.danger { background: #a8473a; color: #fff; }
+button.ghost { background: #e7e0d4; color: #4a4034; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.flashes { padding: 0 28px; }
+.flash { padding: 10px 14px; border-radius: 8px; margin: 8px 0; font-size: 14px; }
+.flash-ok { background: #e6f2ea; border: 1px solid #9ec9ad; }
+.flash-error { background: #fbe8e5; border: 1px solid #d9a097; }
+.flash-warn { background: #fdf3dd; border: 1px solid #e0c484; }
+.swatch {
+  display: inline-block;
+  background: #f3ece0;
+  border: 1px solid #cdbf9f;
+  border-radius: 12px;
+  padding: 1px 10px;
+  margin: 2px 3px;
+  font-size: 12px;
+}
+.good { color: #2f6b43; font-weight: 600; }
+.bad { color: #a8473a; font-weight: 600; }
+.hint { font-size: 12px; color: #6b6257; }
+.empty { font-size: 13px; color: #8a8175; background: #faf7f1; padding: 10px; border-radius: 6px; }
+footer { text-align: center; color: #8a8175; font-size: 12px; padding: 20px; }

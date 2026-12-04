@@ -1,0 +1,6 @@
+{# 单个方案的字母→颜色映射展示 #}
+<table class="mapping">
+  <tr><th>字母</th>{% for letter, color in scheme.mapping.items() %}<th>{{ letter }}</th>{% endfor %}</tr>
+  <tr><td>颜色</td>{% for letter, color in scheme.mapping.items() %}<td>{{ color }}</td>{% endfor %}</tr>
+</table>
+<p class="hint">试算时可用色快照：{% for c in scheme.palette %}<span class="swatch">{{ c }}</span>{% endfor %}</p>

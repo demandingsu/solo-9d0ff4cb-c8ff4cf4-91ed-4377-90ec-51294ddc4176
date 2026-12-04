@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    container_name: knitting-helper
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data
+    environment:
+      KNIT_DB: /data/knitting.db
+      FLASK_SECRET_KEY: change-me-in-production
+    restart: unless-stopped

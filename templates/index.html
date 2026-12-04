@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>袖片配色拆线助手</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>袖片共用配色 · 拆线最少助手</h1>
+  <p class="sub">两片沿同一张字母图逐行织；每个字母固定一种色、不同字母不同色；试算总拆行数最少的共用配色。</p>
+</header>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <section class="flashes">
+    {% for category, message in messages %}
+      <div class="flash flash-{{ category }}">{{ message }}</div>
+    {% endfor %}
+  </section>
+  {% endif %}
+{% endwith %}
+
+<section class="grid">
+  <div class="card">
+    <h2>字母图（两片共用）</h2>
+    <table class="chart">
+      <tr><th>行号</th>{% for no, letter in chart %}<th>{{ no }}</th>{% endfor %}</tr>
+      <tr><td>字母</td>{% for no, letter in chart %}<td>{{ letter }}</td>{% endfor %}</tr>
+    </table>
+
+    <h2>可用线色（最多 {{ max_colors }} 种）</h2>
+    <form method="post" action="{{ url_for('main.update_palette') }}" class="inline-form">
+      <input type="text" name="colors" value="{{ palette | join('、') }}"
+             placeholder="用逗号、顿号或空格分隔" required>
+      <button type="submit">更新可用色</button>
+    </form>
+    <p class="hint">当前可用色：{% for c in palette %}<span class="swatch">{{ c }}</span>{% endfor %}</p>
+
+    <div class="actions">
+      <form method="post" action="{{ url_for('main.trial') }}">
+        <button type="submit" class="primary">试算最少拆行配色</button>
+      </form>
+      <form method="post" action="{{ url_for('main.adopt') }}">
+        <button type="submit" class="adopt">采用试算方案（按当前进度核对）</button>
+      </form>
+      <form method="post" action="{{ url_for('main.reset') }}"
+            onsubmit="return confirm('确定清空并恢复网页样例数据？');">
+        <button type="submit" class="ghost">重置为样例</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>当前试算方案</h2>
+    {% if trial %}
+      {% set scheme = trial %}
+      {% include "_scheme.html" %}
+      <p class="hint">
+        左袖片从末尾拆 <b>{{ scheme.cost_left }}</b> 行，
+        右袖片从末尾拆 <b>{{ scheme.cost_right }}</b> 行，
+        合计 <b>{{ scheme.total_cost }}</b> 行。
+      </p>
+    {% else %}
+      <p class="empty">尚未试算。</p>
+    {% endif %}
+
+    <h2>已采用配色</h2>
+    {% if adopted %}
+      {% set scheme = adopted %}
+      {% include "_scheme.html" %}
+      <p class="hint">
+        采用时核对：左袖片拆 {{ scheme.cost_left }} 行、右袖片拆 {{ scheme.cost_right }} 行。
+        实际拆完后请在下方逐片确认。
+      </p>
+    {% else %}
+      <p class="empty">尚无采用方案。采用时若试算方案已不再最优或某片需多拆，系统会改出新试算方案，原配色照旧。</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid">
+  {% for piece in pieces %}
+  <div class="card">
+    <h2>{{ piece.name }} · 实织进度</h2>
+    <table class="rows">
+      <tr><th>行号</th><th>字母</th><th>实织颜色</th><th>现配色应为</th><th>状态</th></tr>
+      {% for r in piece.rows %}
+      <tr>
+        <td>{{ r.row_no }}</td>
+        <td>{{ r.letter }}</td>
+        <td>{{ r.color }}</td>
+        <td>{{ r.expected if r.expected is not none else '—' }}</td>
+        <td>
+          {% if r.expected is none %}—
+          {% elif r.mismatch %}<span class="bad">不符，待拆</span>
+          {% else %}<span class="good">匹配</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <form method="post" action="{{ url_for('main.add_row') }}" class="inline-form">
+      <input type="hidden" name="piece_id" value="{{ piece.id }}">
+      <span>第 {{ piece.next_no }} 行{% if piece.next_letter %}（字母 {{ piece.next_letter }}）{% endif %}：</span>
+      <input type="text" name="color" placeholder="本行用色" required>
+      <button type="submit">登记实织行</button>
+    </form>
+
+    <form method="post" action="{{ url_for('main.confirm_rip') }}" class="inline-form">
+      <input type="hidden" name="piece_id" value="{{ piece.id }}">
+      <button type="submit" class="danger"
+              onclick="return confirm('确认已按采用配色拆掉该袖片末尾对应行？记录会保留。');">
+        实际拆线完成，确认拆掉的行
+      </button>
+    </form>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h2>拆线记录（实织行保留，仅标记已拆）</h2>
+    {% if ripped_history %}
+    <table class="rows">
+      <tr><th>袖片</th><th>行号</th><th>颜色</th><th>确认时间</th></tr>
+      {% for r in ripped_history %}
+      <tr><td>{{ r.piece_name }}</td><td>{{ r.row_no }}</td><td>{{ r.color }}</td><td>{{ r.created_at }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="empty">暂无拆线确认记录。</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <h2>采用核对日志</h2>
+    {% if adoption_logs %}
+    <table class="rows">
+      <tr><th>时间</th><th>结果</th><th>说明</th><th>配色</th></tr>
+      {% for log in adoption_logs %}
+      <tr>
+        <td>{{ log.created_at }}</td>
+        <td>{% if log.result == 'accepted' %}<span class="good">生效</span>{% else %}<span class="bad">未生效</span>{% endif %}</td>
+        <td>{{ log.reason }}</td>
+        <td>{% for letter, color in log.mapping.items() %}{{ letter }}→{{ color }}　{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="empty">暂无采用记录。</p>{% endif %}
+  </div>
+</section>
+
+<footer>SQLite 持久化 · Docker Compose 部署 · 拆线为软删除，全部实织记录可追溯</footer>
+</body>
+</html>
